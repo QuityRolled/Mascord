@@ -1,0 +1,88 @@
+name: Release (Windows)
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Surum etiketi (orn. v0.1.0). Mevcut bir etiket olmali."
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Windows x64 (NSIS)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Tauri CLI
+        run: npm install --global @tauri-apps/cli@^2
+
+      # Ikonlar depoda tutulmaz; vektor kaynaktan uretilir.
+      - name: Ikonlari uret
+        run: tauri icon branding/mascord.svg -o src-tauri/icons
+
+      - name: Windows kurulum dosyasini derle
+        run: tauri build --bundles nsis
+
+      - name: Surum notlarini CHANGELOG'dan cikar
+        id: notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Mascord $TAG"
+            echo
+            if grep -q "^## \[$VER\]" CHANGELOG.md; then
+              awk -v header="## [$VER]" '
+                index($0, header) == 1 { inside = 1; next }
+                inside && /^## \[/ { exit }
+                inside { print }
+              ' CHANGELOG.md
+            else
+              echo "_Bu surum icin CHANGELOG kaydi bulunamadi._"
+            fi
+            echo
+            echo "**Platform:** Windows x64 - NSIS kurulum dosyasi (.exe)."
+            echo
+            echo "> Bu yapi kod imzasi tasimaz; Windows SmartScreen uyarisi normaldir (\"Daha fazla bilgi\" -> \"Yine de calistir\")."
+            echo "> WebView2 Runtime gerekir; Windows 10/11'de onceden kuruludur."
+          } > release-body.md
+          cat release-body.md
+
+      - name: Release olustur ve asset yukle
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.notes.outputs.tag }}"
+          # Gecmis release'ler ASLA silinmez; sadece bu tag yoksa yeni release acilir.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release zaten var: $TAG (asset'ler guncellenecek)"
+            gh release upload "$TAG" src-tauri/target/release/bundle/nsis/*.exe --clobber
+          else
+            gh release create "$TAG" \
+              --title "Mascord $TAG" \
+              --notes-file release-body.md \
+              src-tauri/target/release/bundle/nsis/*.exe
+          fi
+          gh release view "$TAG" --json tagName,url,assets --jq '.tagName + " " + .url'
