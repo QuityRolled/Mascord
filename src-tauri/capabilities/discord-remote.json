@@ -1,0 +1,10 @@
+{
+  "identifier": "discord-remote",
+  "description": "discord.com'un Mascord koprusune (mascord_* komutlari) erisim izni. fs/shell gibi yetkiler bilerek acilmadi.",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["https://discord.com/*", "https://*.discord.com/*"]
+  },
+  "local": false,
+  "permissions": ["core:default"]
+}

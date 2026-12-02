@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Mascord",
+  "version": "0.1.0",
+  "identifier": "app.mascord.desktop",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Mascord",
+    "copyright": "Copyright (c) 2026 Mascord contributors. Legcord (OSL-3.0) tabanli turev calisma.",
+    "category": "SocialNetworking",
+    "shortDescription": "Hafif, Tauri tabanli Discord istemcisi",
+    "longDescription": "Mascord, discord.com'u isletim sisteminin webview'inde acan hafif bir masaustu istemcisidir. Rust/Tauri ile yazilmistir, tray ve ayar yonetimi native tarafta calisir.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Turkish", "English"],
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

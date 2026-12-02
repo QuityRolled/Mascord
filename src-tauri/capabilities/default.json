@@ -1,0 +1,6 @@
+{
+  "identifier": "local",
+  "description": "Mascord yerel arayuzu (cevrimdisi sayfa) icin varsayilan izinler.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
