@@ -16,7 +16,7 @@ jobs:
     name: Windows derleme kontrolu
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -35,6 +35,16 @@ jobs:
         working-directory: src-tauri
         run: cargo fmt --all --check
 
+      # Hata olursa ilk satirlar ::error:: annotation'ina yazilir (log'lar disaridan okunabilsin).
       - name: Clippy
+        shell: bash
         working-directory: src-tauri
-        run: cargo clippy --all-targets
+        run: |
+          set +e
+          cargo clippy --all-targets --message-format=short 2>&1 | tee clippy.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            detail=$(grep -m 8 -E "(^|: )(error|warning: unused)" clippy.log | tr '\n' '|' | tr -d '\r' | cut -c1-800)
+            echo "::error title=clippy::${detail}"
+          fi
+          exit "$status"
